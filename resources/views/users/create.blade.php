@@ -3,88 +3,193 @@
 @section('content')
 <div class="container-fluid">
 
-    {{-- Breadcrumb --}}
-    <div class="row mb-2">
-        <div class="col-sm-6">
-            <h1>Tambah User</h1>
+    {{-- HEADER --}}
+    <div class="row mb-3 align-items-center">
+        <div class="col-md-6">
+            <h4 class="mb-0">
+                <i class="fas fa-user-plus text-info"></i> Tambah User
+            </h4>
+            <small class="text-muted">Buat akun admin atau staff baru</small>
         </div>
-        <div class="col-sm-6">
-            <ol class="breadcrumb float-sm-right">
-                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
-                <li class="breadcrumb-item"><a href="{{ route('users.index') }}">Manajemen User</a></li>
-                <li class="breadcrumb-item active">Tambah User</li>
-            </ol>
-        </div>
+
     </div>
 
-    {{-- Card Form --}}
-    <div class="card card-info card-outline">
+    {{-- ALERT ERROR --}}
+    @if($errors->any())
+        <div class="alert alert-danger alert-dismissible fade show auto-hide">
+            <i class="fas fa-exclamation-triangle me-1"></i>
+            <strong>Gagal menyimpan data!</strong>
+            <ul class="mb-0 mt-2">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+            <button type="button" class="close" data-dismiss="alert">&times;</button>
+        </div>
+    @endif
+
+    {{-- CARD FORM --}}
+    <div class="card shadow-sm border-0 card-info card-outline">
+
         <div class="card-header">
-            <h3 class="card-title">Form Tambah User</h3>
+            <h3 class="card-title">
+                <i class="fas fa-user-edit"></i> Form Tambah User
+            </h3>
         </div>
 
-        <form action="{{ route('users.store') }}" method="POST">
+        <form action="{{ route('users.store') }}" method="POST" id="userForm">
             @csrf
+
             <div class="card-body">
 
-                {{-- Error Messages --}}
-                @if($errors->any())
-                    <div class="alert alert-danger">
-                        <ul class="mb-0">
-                            @foreach($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
+                <div class="row">
+
+                    {{-- NAMA --}}
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="fw-bold">Nama</label>
+                            <input type="text"
+                                   name="name"
+                                   class="form-control"
+                                   value="{{ old('name') }}"
+                                   placeholder="Nama lengkap"
+                                   required>
+                        </div>
                     </div>
-                @endif
 
-                {{-- Nama --}}
-                <div class="form-group">
-                    <label>Nama</label>
-                    <input type="text" name="name" class="form-control" value="{{ old('name') }}" placeholder="Nama" required>
-                </div>
+                    {{-- EMAIL --}}
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="fw-bold">Email</label>
+                            <input type="email"
+                                   name="email"
+                                   class="form-control"
+                                   value="{{ old('email') }}"
+                                   placeholder="email@example.com"
+                                   required>
+                        </div>
+                    </div>
 
-                {{-- Email --}}
-                <div class="form-group">
-                    <label>Email</label>
-                    <input type="email" name="email" class="form-control" value="{{ old('email') }}" placeholder="Email" required>
-                </div>
+                    {{-- PASSWORD --}}
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="fw-bold">Password</label>
+                            <div class="input-group">
+                                <input type="password"
+                                       name="password"
+                                       id="password"
+                                       class="form-control"
+                                       placeholder="Password"
+                                       required>
+                                <div class="input-group-append">
+                                    <button type="button"
+                                            class="btn btn-outline-secondary toggle-password"
+                                            data-target="password">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
-                {{-- Password --}}
-                <div class="form-group">
-                    <label>Password</label>
-                    <input type="password" name="password" class="form-control" placeholder="Password" required>
-                </div>
+                    {{-- KONFIRMASI PASSWORD --}}
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="fw-bold">Konfirmasi Password</label>
+                            <div class="input-group">
+                                <input type="password"
+                                       name="password_confirmation"
+                                       id="password_confirmation"
+                                       class="form-control"
+                                       placeholder="Ulangi password"
+                                       required>
+                                <div class="input-group-append">
+                                    <button type="button"
+                                            class="btn btn-outline-secondary toggle-password"
+                                            data-target="password_confirmation">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
-                {{-- Konfirmasi Password --}}
-                <div class="form-group">
-                    <label>Konfirmasi Password</label>
-                    <input type="password" name="password_confirmation" class="form-control" placeholder="Konfirmasi Password" required>
-                </div>
+                    {{-- ROLE --}}
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="fw-bold">Role</label>
+                            <select name="role" class="form-control" required>
+                                <option value="">-- Pilih Role --</option>
+                                <option value="admin" {{ old('role') === 'admin' ? 'selected' : '' }}>
+                                    Admin
+                                </option>
+                                <option value="staff" {{ old('role') === 'staff' ? 'selected' : '' }}>
+                                    Staff
+                                </option>
+                            </select>
+                        </div>
+                    </div>
 
-                {{-- Role --}}
-                <div class="form-group">
-                    <label>Role</label>
-                    <select name="role" class="form-control" required>
-                        <option value="">-- Pilih Role --</option>
-                        <option value="admin" {{ old('role') === 'admin' ? 'selected' : '' }}>Admin</option>
-                        <option value="staff" {{ old('role') === 'staff' ? 'selected' : '' }}>Staff</option>
-                    </select>
                 </div>
 
             </div>
 
-            <div class="card-footer d-flex justify-content-end" style="gap: 0.75rem; padding: 1rem;">
+            {{-- FOOTER --}}
+            <div class="card-footer d-flex justify-content-end gap-2">
                 <a href="{{ route('users.index') }}" class="btn btn-secondary">
-                    <i class="fas fa-arrow-left"></i> Kembali
+                    <i class="fas fa-times"></i> Batal
                 </a>
-                
-                <button type="submit" class="btn btn-primary">
-                    <i class="fas fa-save"></i> Simpan
+
+                <button type="submit" class="btn btn-info" id="submitBtn">
+                    <i class="fas fa-save"></i> Simpan User
                 </button>
             </div>
+
         </form>
+
     </div>
 
 </div>
+
+{{-- JS --}}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    // 👁️ TOGGLE PASSWORD
+    document.querySelectorAll('.toggle-password').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const target = document.getElementById(btn.dataset.target);
+            const icon = btn.querySelector('i');
+
+            if (target.type === 'password') {
+                target.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                target.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        });
+    });
+
+    // ⏳ LOADING SUBMIT
+    const form = document.getElementById('userForm');
+    const submitBtn = document.getElementById('submitBtn');
+
+    form.addEventListener('submit', () => {
+        submitBtn.innerHTML =
+            '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+        submitBtn.disabled = true;
+    });
+
+    // 🔔 AUTO HIDE ALERT
+    setTimeout(() => {
+        document.querySelectorAll('.auto-hide').forEach(el => {
+            el.style.transition = 'opacity .6s';
+            el.style.opacity = '0';
+            setTimeout(() => el.remove(), 600);
+        });
+    }, 4000);
+
+});
+</script>
 @endsection

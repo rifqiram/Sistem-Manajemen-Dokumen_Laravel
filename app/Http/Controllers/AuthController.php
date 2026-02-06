@@ -3,12 +3,17 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use App\Models\User;
+use App\Services\AuthService;
 
 class AuthController extends Controller
 {
+    protected AuthService $authService;
+
+    public function __construct(AuthService $authService)
+    {
+        $this->authService = $authService;
+    }
+
     /**
      * Form Login
      */
@@ -27,9 +32,8 @@ class AuthController extends Controller
             'password' => 'required|string|min:6',
         ]);
 
-        if (Auth::attempt($request->only('email', 'password'))) {
+        if ($this->authService->login($request->only('email', 'password'))) {
             $request->session()->regenerate();
-
             return redirect()->intended('/dashboard');
         }
 
@@ -43,7 +47,7 @@ class AuthController extends Controller
      */
     public function logout(Request $request)
     {
-        Auth::logout();
+        $this->authService->logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -52,7 +56,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Form Registrasi (User Baru)
+     * Form Registrasi
      */
     public function register()
     {
@@ -60,26 +64,17 @@ class AuthController extends Controller
     }
 
     /**
-     * Proses Registrasi (User Baru jadi Staff)
+     * Process Registrasi
      */
     public function store(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:255',
-            'email'=> 'required|email|unique:users,email',
-            'password'=> 'required|string|min:6|confirmed', // harus ada password_confirmation
+            'name'                  => 'required|string|max:255',
+            'email'                 => 'required|email|unique:users,email',
+            'password'              => 'required|string|min:6|confirmed', // harus ada password_confirmation
         ]);
 
-        // Buat user baru sebagai staff
-        $user = User::create([
-            'name' => $request->name,
-            'email'=> $request->email,
-            'password'=> Hash::make($request->password),
-            'role'=> 'staff',
-        ]);
-
-        // Auto login setelah registrasi
-        Auth::login($user);
+        $this->authService->register($request->only('name','email','password'));
 
         return redirect('/dashboard')->with('success', 'Registrasi berhasil, selamat datang!');
     }

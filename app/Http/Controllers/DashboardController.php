@@ -2,75 +2,45 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Document;
-use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use App\Services\DashboardService;
 
 class DashboardController extends Controller
 {
+    protected DashboardService $dashboardService;
+
+    /**
+     * DashboardController constructor.
+     * Inject DashboardService untuk mengambil semua data dashboard
+     */
+    public function __construct(DashboardService $dashboardService)
+    {
+        $this->dashboardService = $dashboardService;
+    }
+
+    /**
+     * Menampilkan halaman dashboard
+     * 
+     * Data yang dikirim ke view:
+     * - totalDocuments           : total dokumen aktif
+     * - latestDocuments          : 5 dokumen terbaru
+     * - totalUsers               : total user (jika admin)
+     * - usedStorage              : storage yang digunakan
+     * - maxStorage               : kapasitas maksimal
+     * - storagePercentage        : persentase storage
+     * - inactiveDocumentsCount   : jumlah dokumen tidak aktif
+     * - inactiveDocuments        : 5 dokumen tidak aktif terbaru
+     * - mostAccessedDocuments    : 5 dokumen paling sering diakses 30 hari terakhir
+     */
     public function index()
     {
-        /** @var User $user */
+        // Ambil user yang sedang login
         $user = Auth::user();
 
-        // =============================
-        // TOTAL DOKUMEN AKTIF
-        // =============================
-        $totalDocuments = Document::where('is_archived', false)->count();
+        // Panggil service untuk mendapatkan semua data dashboard
+        $data = $this->dashboardService->getDashboardData($user);
 
-        // =============================
-        // DOKUMEN TERBARU (5 TERAKHIR)
-        // =============================
-        $latestDocuments = Document::with('user')
-            ->where('is_archived', false)
-            ->latest()
-            ->take(5)
-            ->get();
-
-        // =============================
-        // TOTAL USER (ADMIN ONLY)
-        // =============================
-        $totalUsers = $user->role === 'admin'
-            ? User::count()
-            : null;
-
-        // =============================
-        // STORAGE BERDASARKAN ROLE
-        // =============================
-
-        if ($user->role === 'admin') {
-
-            // ADMIN: hitung semua dokumen aktif
-            $usedStorage = Document::where('is_archived', false)
-                ->sum('file_size');
-
-            $maxStorage = 15 * 1024 * 1024 * 1024; // 15 GB
-
-        } else {
-
-            // STAFF: hanya dokumen milik sendiri
-            $usedStorage = Document::where('is_archived', false)
-                ->where('user_id', $user->id)
-                ->sum('file_size');
-
-            $maxStorage = 1 * 1024 * 1024 * 1024; // 1 GB
-        }
-
-        // =============================
-        // PERSENTASE STORAGE
-        // =============================
-        $storagePercentage = $maxStorage > 0
-            ? round(($usedStorage / $maxStorage) * 100, 2)
-            : 0;
-
-        return view('dashboard', compact(
-            'user',
-            'totalDocuments',
-            'latestDocuments',
-            'totalUsers',
-            'usedStorage',
-            'maxStorage',
-            'storagePercentage'
-        ));
+        // Merge data user agar bisa diakses langsung di view
+        return view('dashboard', array_merge(['user' => $user], $data));
     }
 }

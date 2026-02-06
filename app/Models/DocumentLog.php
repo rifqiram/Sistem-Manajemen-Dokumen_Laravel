@@ -118,7 +118,7 @@ class DocumentLog extends Model
      */
     public static function log(?int $documentId, string $action, ?int $userId = null): self
     {
-        // 🔒 pastikan document_id valid
+        // 🔒 Pastikan document_id valid
         if ($documentId && !Document::where('id', $documentId)->exists()) {
             $documentId = null;
         }
@@ -132,31 +132,36 @@ class DocumentLog extends Model
     }
 
     // =====================
-    // VIEW / PREVIEW (FIX UTAMA)
+    // VIEW (ANTI SPAM - FIX UTAMA)
     // =====================
 
-public static function logView(int $documentId): void
-{
-    $userId = Auth::id();
-    $ip     = request()->ip();
+    /**
+     * Log VIEW hanya sekali dalam 15 menit
+     * Aman untuk reload / multi tab
+     */
+    public static function logView(int $documentId): void
+    {
+        $userId = Auth::id();
+        $ip     = request()->ip();
 
-    // Cek double log (5 menit terakhir)
-    $exists = self::query()
-        ->where('document_id', $documentId)
-        ->where('action', 'view')
-        ->where('user_id', $userId)
-        ->where('ip_address', $ip)
-        ->where('created_at', '>=', now()->subMinutes(5))
-        ->exists();
+        $lastView = self::query()
+            ->where('document_id', $documentId)
+            ->where('action', 'view')
+            ->where('user_id', $userId)
+            ->where('ip_address', $ip)
+            ->latest('created_at')
+            ->first();
 
-    if (!$exists) {
+        // ⛔ hentikan jika masih dalam window 15 menit
+        if ($lastView && $lastView->created_at->diffInMinutes(now()) < 15) {
+            return;
+        }
+
         self::log($documentId, 'view', $userId);
     }
-}
-
 
     /**
-     * Log DOWNLOAD (beda dengan view)
+     * Log DOWNLOAD (selalu dicatat)
      */
     public static function logDownload(int $documentId): void
     {

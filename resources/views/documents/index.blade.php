@@ -3,18 +3,18 @@
 @section('content')
 <div class="container-fluid">
 
-    {{-- HEADER --}}
+    {{-- ================= HEADER ================= --}}
     <div class="row mb-3 align-items-center">
         <div class="col-md-6">
             <h3 class="m-0">
-                <i class="fas fa-folder-open"></i>
+                <i class="fas fa-folder-open text-primary"></i>
                 Daftar Dokumen
             </h3>
         </div>
 
         <div class="col-md-6 text-right">
             <div class="d-inline-flex gap-2">
-                <a href="{{ route('documents.history') }}" class="btn btn-secondary">
+                <a href="{{ route('documents.history') }}" class="btn btn-outline-secondary">
                     <i class="fas fa-history"></i> History
                 </a>
 
@@ -31,7 +31,7 @@
         </div>
     </div>
 
-    {{-- ALERT --}}
+    {{-- ================= ALERT ================= --}}
     @foreach (['success','error'] as $msg)
         @if(session($msg))
             <div class="alert alert-{{ $msg === 'success' ? 'success' : 'warning' }} auto-hide">
@@ -40,72 +40,106 @@
         @endif
     @endforeach
 
-    {{-- TABLE --}}
+    {{-- ================= SEARCH ================= --}}
+    <div class="row mb-2">
+        <div class="col-md-4">
+            <div class="input-group">
+                <input type="text" id="searchInput" class="form-control" placeholder="Cari dokumen...">
+                <div class="input-group-append">
+                    <span class="input-group-text">
+                        <i class="fas fa-search"></i>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ================= TABLE ================= --}}
     <div class="card shadow-sm">
         <div class="card-body table-responsive p-0">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="thead-light">
-                    <tr>
+            <table class="table table-hover table-bordered align-middle mb-0" id="documentTable">
+                <thead class="thead-light sticky-top">
+                    <tr class="text-center">
                         <th width="40">No</th>
-                        <th class="text-center">Preview</th>
+                        <th width="70">View</th>
                         <th>Dokumen</th>
                         <th>Uploader</th>
-                        <th class="text-center">Ukuran</th>
-                        <th class="text-center">Download</th>
-                        <th class="text-center">Aktivitas Terakhir</th>
-                        <th class="text-center">Aksi</th>
+                        <th width="90">Ukuran</th>
+                        <th width="90">Download</th>
+                        <th width="160">Last Activity</th>
+                        <th width="120">Aksi</th>
                     </tr>
                 </thead>
-                <tbody>
 
+                <tbody>
                 @forelse($documents as $i => $doc)
                     @php
-                        $isArchive  = $doc instanceof \App\Models\Archive;
-                        $user       = $isArchive ? ($doc->originalUser ?? null) : ($doc->user ?? null);
+                        $isArchive = $doc instanceof \App\Models\Archive;
+                        $user = $isArchive ? ($doc->originalUser ?? null) : ($doc->user ?? null);
 
-                        // Ambil log terakhir (view/download/create/update/delete)
-                        $lastLog    = $isArchive ? null : $doc->logs->sortByDesc('created_at')->first();
+                        $lastLog = $isArchive
+                            ? null
+                            : $doc->logs
+                                ->whereIn('action', ['view','download','update','archive','restore'])
+                                ->sortByDesc('created_at')
+                                ->first();
 
-                        $downloads  = $isArchive ? collect() : ($doc->logs->where('action','download') ?? collect());
+                        $downloads = $isArchive
+                            ? collect()
+                            : $doc->logs->where('action','download');
                     @endphp
 
-
                     <tr class="{{ $isArchive ? 'table-secondary' : '' }}">
-                        <td>{{ $i + 1 }}</td>
-
-                        {{-- PREVIEW --}}
+                        {{-- NO --}}
+                        <td class="text-center">{{ $i + 1 }}</td>
+                                            
+                        {{-- VIEW --}}
                         <td class="text-center">
-                            @if($doc->file_type === 'pdf' && !$isArchive)
-                                <button class="btn btn-link p-0" data-toggle="modal" data-target="#previewModal{{ $doc->id }}">
-                                    <i class="fas fa-file-pdf fa-lg text-danger"></i>
-                                </button>
-                            @elseif(in_array($doc->file_type, ['doc','docx']))
-                                <button type="button"
-                                        class="btn btn-link p-0 preview-word"
-                                        data-title="{{ $doc->title }}">
-                                    <i class="fas fa-file-word fa-lg text-primary"></i>
-                                </button>
+                            @if(!$isArchive)
+                        
+                                {{-- PDF --}}
+                                @if($doc->file_type === 'pdf')
+                                    <a href="{{ route('documents.view', $doc->id) }}"
+                                       target="_blank"
+                                       title="Lihat PDF">
+                                        <i class="fas fa-file-pdf fa-lg text-danger"></i>
+                                    </a>
+                                
+                                {{-- WORD --}}
+                                @elseif(in_array($doc->file_type, ['doc', 'docx']))
+                                    <a href="{{ route('documents.download', $doc->id) }}"
+                                       title="Download Word">
+                                        <i class="fas fa-file-word fa-lg text-primary"></i>
+                                    </a>
+                                
+                                {{-- OTHER --}}
+                                @else
+                                    <a href="{{ route('documents.download', $doc->id) }}"
+                                       title="Download File">
+                                        <i class="fas fa-file fa-lg text-secondary"></i>
+                                    </a>
+                                @endif
+                                
                             @else
-                                <i class="fas fa-file fa-lg text-secondary"></i>
+                                <i class="fas fa-file-archive fa-lg text-muted"></i>
                             @endif
                         </td>
+
 
                         {{-- TITLE --}}
                         <td class="font-weight-bold">
                             {{ $doc->title }}
                             @if($isArchive)
-                                <span class="badge badge-secondary">Arsip</span>
+                                <span class="badge badge-secondary ml-1">Arsip</span>
                             @endif
                         </td>
 
                         {{-- UPLOADER --}}
                         <td>
-                            @if($user)
-                                {{ $user->name }} <br>
-                                <small class="text-muted">{{ strtoupper($user->role) }}</small>
-                            @else
-                                <span class="text-muted">- Tidak ada -</span>
-                            @endif
+                            {{ $user->name ?? 'Tidak ada' }}<br>
+                            <small class="text-muted">
+                                {{ strtoupper($user->role ?? '-') }}
+                            </small>
                         </td>
 
                         {{-- SIZE --}}
@@ -113,75 +147,61 @@
                             {{ number_format($doc->file_size / 1024 / 1024, 2) }} MB
                         </td>
 
-                        {{-- DOWNLOAD --}}
+                        {{-- DOWNLOAD COUNT --}}
                         <td class="text-center">
-                            <span class="badge badge-success">{{ $downloads->count() }}</span>
+                            <span class="badge badge-success">
+                                {{ $downloads->count() }}
+                            </span>
                         </td>
-
 
                         {{-- LAST ACTIVITY --}}
                         <td class="text-center">
                             @if($lastLog)
-                                @php
-                                    $badge = match($lastLog->action) {
-                                        'view' => 'info',
-                                        'download' => 'success',
-                                        'create' => 'primary',
-                                        'update' => 'warning',
-                                        'delete' => 'danger',
-                                        'archive' => 'secondary',
-                                        'restore' => 'success',
-                                        default => 'secondary'
-                                    };
-                                @endphp
-                                <span class="badge bg-{{ $badge }}">{{ strtoupper($lastLog->action) }}</span>
-                                <br>
-                                <small class="text-muted">{{ $lastLog->created_at->diffForHumans() }}</small>
+                                <span class="badge badge-info">
+                                    {{ strtoupper($lastLog->action) }}
+                                </span><br>
+                                <small class="text-muted">
+                                    {{ $lastLog->created_at->diffForHumans() }}
+                                </small>
                             @else
-                                <span class="text-muted">-</span>
+                                <span class="text-muted">Belum ada</span>
                             @endif
                         </td>
 
-
                         {{-- ACTION --}}
                         <td class="text-center">
-                            <div class="d-flex justify-content-center gap-1">
-
+                            <div class="btn-group btn-group-sm">
                                 {{-- STAFF --}}
                                 @if(!$isArchive && auth()->user()->role === 'staff')
-                                    <button class="btn btn-sm btn-success"
-                                            data-toggle="modal"
-                                            data-target="#downloadModal{{ $doc->id }}">
+                                    <a href="{{ route('documents.download',$doc->id) }}"
+                                       class="btn btn-success"
+                                       title="Download">
                                         <i class="fas fa-download"></i>
-                                    </button>
+                                    </a>
+                                @endif
 
                                 {{-- ADMIN --}}
-                                @elseif(auth()->user()->role === 'admin')
-
-                                    {{-- DOKUMEN AKTIF --}}
+                                @if(auth()->user()->role === 'admin')
                                     @if(!$isArchive)
                                         <a href="{{ route('documents.edit',$doc->id) }}"
-                                           class="btn btn-sm btn-warning">
+                                           class="btn btn-warning"
+                                           title="Edit">
                                             <i class="fas fa-edit"></i>
                                         </a>
 
                                         <form action="{{ route('documents.destroy',$doc->id) }}"
-                                              method="POST" class="d-inline">
+                                              method="POST"
+                                              onsubmit="return confirm('Arsipkan dokumen ini?')">
                                             @csrf
                                             @method('DELETE')
-                                            <button onclick="return confirm('Arsipkan dokumen ini?')"
-                                                    class="btn btn-sm btn-danger">
+                                            <button class="btn btn-danger" title="Arsipkan">
                                                 <i class="fas fa-archive"></i>
                                             </button>
                                         </form>
-
-                                    {{-- ARSIP → RESTORE --}}
                                     @else
-                                        <form action="{{ route('archives.restore',$doc->id) }}"
-                                              method="POST" class="d-inline">
+                                        <form action="{{ route('archives.restore',$doc->id) }}" method="POST">
                                             @csrf
-                                            <button onclick="return confirm('Pulihkan dokumen ini?')"
-                                                    class="btn btn-sm btn-success">
+                                            <button class="btn btn-success" title="Restore">
                                                 <i class="fas fa-undo"></i>
                                             </button>
                                         </form>
@@ -191,135 +211,30 @@
                         </td>
                     </tr>
 
-                    {{-- MODAL DOWNLOAD --}}
-                    @if(!$isArchive)
-                    <div class="modal fade" id="downloadModal{{ $doc->id }}" tabindex="-1">
-                        <div class="modal-dialog modal-dialog-centered">
-                            <div class="modal-content">
-                            
-                                <div class="modal-header">
-                                    <h5 class="modal-title">
-                                        <i class="fas fa-download"></i> Konfirmasi Download
-                                    </h5>
-                                    <button type="button" class="close" data-dismiss="modal">
-                                        <span>&times;</span>
-                                    </button>
-                                </div>
-                            
-                                <div class="modal-body text-center">
-                                    <p>Yakin ingin mendownload dokumen berikut?</p>
-                                    <strong>{{ $doc->title }}</strong>
-                                    <br>
-                                    <small class="text-muted">
-                                        {{ number_format($doc->file_size / 1024 / 1024, 2) }} MB
-                                    </small>
-                                </div>
-                            
-                                <div class="modal-footer justify-content-between">
-                                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
-                                        Batal
-                                    </button>
-                                
-                                    <a href="{{ route('documents.download',$doc->id) }}"
-                                       class="btn btn-success btn-confirm-download">
-                                        <i class="fas fa-download"></i> Download
-                                    </a>
-                                </div>
-                            
-                            </div>
-                        </div>
-                    </div>
-                    @endif
-
-
-                    {{-- MODAL PREVIEW PDF --}}
-                    @if($doc->file_type === 'pdf' && !$doc->is_archived)
-                    <div class="modal fade" id="previewModal{{ $doc->id }}" tabindex="-1">
-                        <div class="modal-dialog modal-lg modal-dialog-centered" style="max-width:90%;">
-                            <div class="modal-content">
-                                <div class="modal-header">
-                                    <h5 class="modal-title">Preview: {{ $doc->title }}</h5>
-                                    <button type="button" class="close" data-dismiss="modal">
-                                        <span>&times;</span>
-                                    </button>
-                                </div>
-                                <div class="modal-body" style="height:80vh;">
-                                    <iframe src="{{ route('documents.view_pdf',$doc->id) }}"
-                                            data-doc-id="{{ $doc->id }}"
-                                            class="iframe-preview"
-                                            style="width:100%; height:100%;" frameborder="0"></iframe>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                @endif
-
                 @empty
                     <tr>
-                        <td colspan="9" class="text-center text-muted">
+                        <td colspan="8" class="text-center text-muted">
                             Belum ada dokumen
                         </td>
                     </tr>
                 @endforelse
-
                 </tbody>
             </table>
         </div>
     </div>
 </div>
 
-{{-- AUTO HIDE ALERT --}}
+{{-- ================= JS ================= --}}
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Ketika modal dibuka, log view via AJAX
-    document.querySelectorAll('.modal').forEach(modal => {
-        modal.addEventListener('shown.bs.modal', function () {
-            const iframe = this.querySelector('.iframe-preview');
-            if (!iframe) return;
-            const docId = iframe.dataset.docId;
+document.addEventListener('DOMContentLoaded', () => {
 
-            fetch("{{ route('documents.log_view') }}", {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                },
-                body: JSON.stringify({ document_id: docId })
-            }).then(res => res.json())
-            .then(data => {
-                if(data.success){
-                    console.log('Log view tercatat untuk dokumen ID ' + docId);
-                }
-            });
+    // SEARCH
+    document.getElementById('searchInput').addEventListener('keyup', function () {
+        const val = this.value.toLowerCase();
+        document.querySelectorAll('#documentTable tbody tr').forEach(row => {
+            row.style.display = row.innerText.toLowerCase().includes(val) ? '' : 'none';
         });
     });
-
-        // WORD PREVIEW ALERT
-    document.querySelectorAll('.preview-word').forEach(btn => {
-        btn.addEventListener('click', function () {
-            const title = this.dataset.title;
-
-            alert(
-                "❌ Preview tidak tersedia\n\n" +
-                "Dokumen Word tidak bisa dipreview.\n" +
-                "Silakan download file untuk membuka:\n\n" +
-                title
-            );
-        });
-    });
-
-    // AUTO CLOSE MODAL SETELAH DOWNLOAD
-    document.querySelectorAll('.btn-confirm-download').forEach(btn => {
-        btn.addEventListener('click', function () {
-            const modal = this.closest('.modal');
-            if (modal) {
-                setTimeout(() => {
-                    $(modal).modal('hide');
-                }, 300);
-            }
-        });
-    });
-
 
     // AUTO HIDE ALERT
     setTimeout(() => {

@@ -14,6 +14,7 @@ return new class extends Migration
             $table->string('file_path');
             $table->string('file_type');
             $table->foreignId('user_id')->constrained()->onDelete('cascade'); // user yang upload
+            $table->boolean('is_archived')->default(false); // <<< ini penting
             $table->timestamps();
         });
     }

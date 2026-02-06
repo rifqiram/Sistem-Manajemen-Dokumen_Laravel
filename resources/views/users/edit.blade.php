@@ -1,97 +1,202 @@
 @extends('layout.app')
 
-
-
 @section('content')
 <div class="container-fluid">
 
-    {{-- Breadcrumb --}}
-    <div class="row mb-2">
-        <div class="col-sm-6">
-            <h1>Edit User</h1>
+    {{-- HEADER --}}
+    <div class="row mb-3 align-items-center">
+        <div class="col-md-6">
+            <h4 class="mb-0">
+                <i class="fas fa-user-edit text-info"></i> Edit User
+            </h4>
+            <small class="text-muted">Perbarui data akun pengguna</small>
         </div>
-        <div class="col-sm-6">
-            <ol class="breadcrumb float-sm-right">
-                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
-                <li class="breadcrumb-item"><a href="{{ route('users.index') }}">Manajemen User</a></li>
-                <li class="breadcrumb-item active">Edit User</li>
-            </ol>
-        </div>
+
     </div>
 
-    {{-- Card Form --}}
-    <div class="card card-info card-outline">
+    {{-- ALERT ERROR --}}
+    @if($errors->any())
+        <div class="alert alert-danger alert-dismissible fade show auto-hide">
+            <i class="fas fa-exclamation-triangle me-1"></i>
+            <strong>Terjadi kesalahan!</strong>
+            <ul class="mb-0 mt-2">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+            <button type="button" class="close" data-dismiss="alert">&times;</button>
+        </div>
+    @endif
+
+    {{-- CARD FORM --}}
+    <div class="card shadow-sm border-0 card-info card-outline">
+
         <div class="card-header">
-            <h3 class="card-title">Form Edit User</h3>
+            <h3 class="card-title">
+                <i class="fas fa-user-cog"></i> Form Edit User
+            </h3>
         </div>
 
-        <form action="{{ route('users.update', $user->id) }}" method="POST">
+        <form action="{{ route('users.update', $user->id) }}" method="POST" id="editUserForm">
             @csrf
             @method('PUT')
 
             <div class="card-body">
 
-                {{-- Error Messages --}}
-                @if($errors->any())
-                    <div class="alert alert-danger">
-                        <ul class="mb-0">
-                            @foreach($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
+                <div class="row">
+
+                    {{-- NAMA --}}
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="fw-bold">Nama</label>
+                            <input type="text"
+                                   name="name"
+                                   class="form-control"
+                                   value="{{ old('name', $user->name) }}"
+                                   required>
+                        </div>
                     </div>
-                @endif
 
-                {{-- Nama --}}
-                <div class="form-group">
-                    <label>Nama</label>
-                    <input type="text" name="name" class="form-control" value="{{ old('name', $user->name) }}" required>
-                </div>
+                    {{-- EMAIL --}}
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="fw-bold">Email</label>
+                            <input type="email"
+                                   name="email"
+                                   class="form-control"
+                                   value="{{ old('email', $user->email) }}"
+                                   required>
+                        </div>
+                    </div>
 
-                {{-- Email --}}
-                <div class="form-group">
-                    <label>Email</label>
-                    <input type="email" name="email" class="form-control" value="{{ old('email', $user->email) }}" required>
-                </div>
+                    {{-- PASSWORD --}}
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="fw-bold">
+                                Password Baru
+                                <small class="text-muted">(opsional)</small>
+                            </label>
+                            <div class="input-group">
+                                <input type="password"
+                                       name="password"
+                                       id="password"
+                                       class="form-control"
+                                       placeholder="Kosongkan jika tidak diubah">
+                                <div class="input-group-append">
+                                    <button type="button"
+                                            class="btn btn-outline-secondary toggle-password"
+                                            data-target="password">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
-                {{-- Password --}}
-                <div class="form-group">
-                    <label>Password Baru (opsional)</label>
-                    <input type="password" name="password" class="form-control" placeholder="Kosongkan jika tidak ingin diubah">
-                </div>
+                    {{-- KONFIRMASI PASSWORD --}}
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="fw-bold">Konfirmasi Password</label>
+                            <div class="input-group">
+                                <input type="password"
+                                       name="password_confirmation"
+                                       id="password_confirmation"
+                                       class="form-control"
+                                       placeholder="Ulangi password baru">
+                                <div class="input-group-append">
+                                    <button type="button"
+                                            class="btn btn-outline-secondary toggle-password"
+                                            data-target="password_confirmation">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
-                {{-- Konfirmasi Password --}}
-                <div class="form-group">
-                    <label>Konfirmasi Password</label>
-                    <input type="password" name="password_confirmation" class="form-control" placeholder="Kosongkan jika tidak ingin diubah">
-                </div>
+                    {{-- ROLE --}}
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="fw-bold">Role</label>
 
-                {{-- Role --}}
-                <div class="form-group">
-                    <label>Role</label>
-                    @if(Auth::user()->role === 'admin')
-                        <select name="role" class="form-control" required>
-                            <option value="admin" {{ old('role', $user->role) === 'admin' ? 'selected' : '' }}>Admin</option>
-                            <option value="staff" {{ old('role', $user->role) === 'staff' ? 'selected' : '' }}>Staff</option>
-                        </select>
-                    @else
-                        <input type="text" class="form-control" value="{{ strtoupper($user->role) }}" disabled>
-                    @endif
+                            @if(Auth::user()->role === 'admin')
+                                <select name="role" class="form-control" required>
+                                    <option value="admin" {{ old('role', $user->role) === 'admin' ? 'selected' : '' }}>
+                                        Admin
+                                    </option>
+                                    <option value="staff" {{ old('role', $user->role) === 'staff' ? 'selected' : '' }}>
+                                        Staff
+                                    </option>
+                                </select>
+                            @else
+                                <input type="text"
+                                       class="form-control"
+                                       value="{{ strtoupper($user->role) }}"
+                                       disabled>
+                            @endif
+                        </div>
+                    </div>
+
                 </div>
 
             </div>
 
-            {{-- Footer Buttons --}}
-            <div class="card-footer d-flex justify-content-end">
-                <a href="{{ route('users.index') }}" class="btn btn-secondary mr-2">
-                    <i class="fas fa-arrow-left"></i> Kembali
+            {{-- FOOTER --}}
+            <div class="card-footer d-flex justify-content-end gap-2">
+                <a href="{{ route('users.index') }}" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Batal
                 </a>
-                <button type="submit" class="btn btn-primary">
-                    <i class="fas fa-save"></i> Simpan
+
+                <button type="submit" class="btn btn-info" id="submitBtn">
+                    <i class="fas fa-save"></i> Simpan Perubahan
                 </button>
             </div>
 
         </form>
+
     </div>
+
 </div>
+
+{{-- JS --}}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    // 👁️ TOGGLE PASSWORD
+    document.querySelectorAll('.toggle-password').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const input = document.getElementById(btn.dataset.target);
+            const icon = btn.querySelector('i');
+
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        });
+    });
+
+    // ⏳ LOADING SUBMIT
+    const form = document.getElementById('editUserForm');
+    const submitBtn = document.getElementById('submitBtn');
+
+    form.addEventListener('submit', () => {
+        submitBtn.innerHTML =
+            '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+        submitBtn.disabled = true;
+    });
+
+    // 🔔 AUTO HIDE ALERT
+    setTimeout(() => {
+        document.querySelectorAll('.auto-hide').forEach(el => {
+            el.style.transition = 'opacity .6s';
+            el.style.opacity = '0';
+            setTimeout(() => el.remove(), 600);
+        });
+    }, 4000);
+
+});
+</script>
 @endsection

@@ -1,15 +1,13 @@
 @extends('layout.app')
 
-@section('title', 'Tambah Dokumen')
-
 @section('content')
 <div class="container-fluid">
 
     {{-- ALERT ERROR --}}
     @if($errors->any())
-        <div class="alert alert-danger alert-dismissible fade show">
-            <i class="fas fa-exclamation-triangle"></i>
-            <strong>Gagal!</strong>
+        <div class="alert alert-danger alert-dismissible fade show auto-hide">
+            <i class="fas fa-exclamation-triangle me-1"></i>
+            <strong>Gagal menyimpan!</strong>
             <ul class="mb-0 mt-2">
                 @foreach($errors->all() as $error)
                     <li>{{ $error }}</li>
@@ -21,33 +19,39 @@
 
     {{-- ALERT SUCCESS --}}
     @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show">
-            <i class="fas fa-check-circle"></i>
+        <div class="alert alert-success alert-dismissible fade show auto-hide">
+            <i class="fas fa-check-circle me-1"></i>
             {{ session('success') }}
             <button type="button" class="close" data-dismiss="alert">&times;</button>
         </div>
     @endif
 
-    {{-- CARD --}}
-    <div class="card card-primary">
-
-        {{-- Header --}}
-        <div class="card-header">
-            <h3 class="card-title">
-                <i class="fas fa-file-upload"></i> Tambah Dokumen
-            </h3>
+    {{-- HEADER --}}
+    <div class="row mb-3 align-items-center">
+        <div class="col">
+            <h4 class="mb-0">
+                <i class="fas fa-file-upload text-primary me-1"></i>
+                Tambah Dokumen
+            </h4>
+            <small class="text-muted">Upload dan simpan dokumen ke sistem</small>
         </div>
+
+    </div>
+
+    {{-- CARD --}}
+    <div class="card shadow-sm border-0">
 
         <form method="POST"
               action="{{ route('documents.store') }}"
-              enctype="multipart/form-data">
+              enctype="multipart/form-data"
+              id="documentForm">
             @csrf
 
             <div class="card-body">
 
-                {{-- Nama Dokumen --}}
-                <div class="form-group">
-                    <label>Nama Dokumen</label>
+                {{-- NAMA DOKUMEN --}}
+                <div class="form-group mb-3">
+                    <label class="fw-bold">Nama Dokumen</label>
                     <input type="text"
                            name="title"
                            class="form-control"
@@ -56,28 +60,42 @@
                            required>
                 </div>
 
-                {{-- File --}}
-                <div class="form-group">
-                    <label>File Dokumen</label>
-                    <input type="file"
-                           name="file"
-                           class="form-control"
-                           required>
-                    <small class="text-muted">
-                        Format: PDF, DOC, DOCX, JPG, PNG
-                    </small>
+                {{-- FILE --}}
+                <div class="form-group mb-3">
+                    <label class="fw-bold">File Dokumen</label>
+
+                    <div class="border rounded p-3 text-center bg-light position-relative">
+                        <input type="file"
+                               name="file"
+                               id="fileInput"
+                               class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0"
+                               required>
+
+                        <i class="fas fa-cloud-upload-alt fa-2x text-primary mb-2"></i>
+                        <p class="mb-1">Klik atau seret file ke sini</p>
+                        <small class="text-muted">
+                            PDF, DOC, DOCX, JPG, PNG (Max 10MB)
+                        </small>
+                    </div>
+
+                    <div class="mt-2">
+                        <small class="text-success d-none" id="fileName">
+                            <i class="fas fa-check-circle"></i>
+                            <span></span>
+                        </small>
+                    </div>
                 </div>
 
             </div>
 
-            {{-- Footer --}}
-            <div class="card-footer d-flex justify-content-end">
-                <a href="{{ route('documents.index') }}" class="btn btn-secondary mr-2">
-                    <i class="fas fa-times"></i> Batalkan
+            {{-- FOOTER --}}
+            <div class="card-footer d-flex justify-content-end gap-2">
+                <a href="{{ route('documents.index') }}" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Batal
                 </a>
 
-                <button type="submit" class="btn btn-primary">
-                    <i class="fas fa-save"></i> Simpan
+                <button type="submit" class="btn btn-primary" id="submitBtn">
+                    <i class="fas fa-save"></i> Simpan Dokumen
                 </button>
             </div>
 
@@ -86,4 +104,42 @@
     </div>
 
 </div>
+
+{{-- JS --}}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    // 📄 PREVIEW NAMA FILE
+    const fileInput = document.getElementById('fileInput');
+    const fileName = document.getElementById('fileName');
+    const fileText = fileName.querySelector('span');
+
+    fileInput.addEventListener('change', () => {
+        if (fileInput.files.length > 0) {
+            fileText.textContent = fileInput.files[0].name;
+            fileName.classList.remove('d-none');
+        }
+    });
+
+    // ⏳ LOADING SAAT SUBMIT
+    const form = document.getElementById('documentForm');
+    const submitBtn = document.getElementById('submitBtn');
+
+    form.addEventListener('submit', () => {
+        submitBtn.innerHTML =
+            '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+        submitBtn.disabled = true;
+    });
+
+    // 🔔 AUTO HIDE ALERT
+    setTimeout(() => {
+        document.querySelectorAll('.auto-hide').forEach(el => {
+            el.style.transition = 'opacity .6s';
+            el.style.opacity = '0';
+            setTimeout(() => el.remove(), 600);
+        });
+    }, 4000);
+
+});
+</script>
 @endsection

@@ -33,6 +33,7 @@ class Document extends Model
     protected $casts = [
         'file_size'   => 'integer',
         'is_archived' => 'boolean',
+        'last_accessed_at' => 'datetime',
     ];
 
     // =====================

@@ -1,3 +1,4 @@
+{{-- resources/views/documents/staff/create.blade.php --}}
 @extends('layout.app')
 
 @section('title', 'Upload Dokumen (Staff)')
@@ -13,7 +14,7 @@
         ->where('user_id', auth()->id())
         ->sum('file_size');
 
-    $max = 1 * 1024 * 1024 * 1024; // ✅ 1 GB
+    $max = 1 * 1024 * 1024 * 1024; // 1 GB
 
     $percent = $max > 0
         ? round(($used / $max) * 100)
@@ -29,7 +30,6 @@
         return round($bytes, 2).' '.$units[$i];
     }
 @endphp
-
 
 <div class="container-fluid">
 
@@ -58,14 +58,15 @@
     @endif
 
     {{-- FORM --}}
-    <div class="card card-info card-outline">
+    <div class="card card-info card-outline shadow-sm">
         <div class="card-header">
             <h3 class="card-title">
-                <i class="fas fa-upload"></i> Upload Dokumen (Staff)
+                <i class="fas fa-upload mr-1"></i> Upload Dokumen (Staff)
             </h3>
         </div>
 
-        <form method="POST"
+        <form id="form-upload"
+              method="POST"
               action="{{ route('documents.staff.store') }}"
               enctype="multipart/form-data">
             @csrf
@@ -74,13 +75,24 @@
 
                 {{-- INFO STORAGE --}}
                 <div class="alert alert-info">
-                    <i class="fas fa-database"></i>
-                    Storage digunakan:
-                    <strong>{{ formatBytes($used) }}</strong>
-                    / {{ formatBytes($max) }}
-                    <span class="float-end">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span>
+                            <i class="fas fa-database"></i>
+                            Storage digunakan:
+                            <strong>{{ formatBytes($used) }}</strong>
+                            / {{ formatBytes($max) }}
+                        </span>
                         <strong>{{ $percent }}%</strong>
-                    </span>
+                    </div>
+
+                    {{-- Progress --}}
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar
+                            {{ $percent >= 90 ? 'bg-danger' : ($percent >= 70 ? 'bg-warning' : 'bg-success') }}"
+                            role="progressbar"
+                            style="width: {{ $percent }}%">
+                        </div>
+                    </div>
                 </div>
 
                 @if($percent >= 90)
@@ -111,11 +123,21 @@
                     <label>File Dokumen</label>
                     <input type="file"
                            name="file"
+                           id="fileInput"
                            class="form-control"
                            required>
+
                     <small class="text-muted">
                         Maks 5 MB | PDF, DOC, DOCX
                     </small>
+
+                    {{-- Preview --}}
+                    <div id="filePreview"
+                         class="mt-2 text-sm text-success"
+                         style="display:none;">
+                        <i class="fas fa-check-circle"></i>
+                        File dipilih: <strong id="fileName"></strong>
+                    </div>
                 </div>
 
             </div>
@@ -127,6 +149,7 @@
                 </a>
 
                 <button type="submit"
+                        id="btnUpload"
                         class="btn btn-primary"
                         {{ $percent >= 100 ? 'disabled' : '' }}>
                     <i class="fas fa-upload"></i> Upload
@@ -138,9 +161,11 @@
 
 </div>
 
-{{-- AUTO HIDE ALERT --}}
+{{-- JS ENHANCEMENT --}}
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+
+    // Auto hide alert
     document.querySelectorAll('.auto-hide').forEach(alert => {
         setTimeout(() => {
             alert.style.transition = 'opacity .8s';
@@ -148,6 +173,33 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => alert.remove(), 800);
         }, 4000);
     });
+
+    // Preview file name
+    const fileInput = document.getElementById('fileInput');
+    const preview   = document.getElementById('filePreview');
+    const fileName  = document.getElementById('fileName');
+
+    if (fileInput) {
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                fileName.textContent = fileInput.files[0].name;
+                preview.style.display = 'block';
+            } else {
+                preview.style.display = 'none';
+            }
+        });
+    }
+
+    // Loading state
+    const form = document.getElementById('form-upload');
+    const btn  = document.getElementById('btnUpload');
+
+    if (form && btn) {
+        form.addEventListener('submit', () => {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengupload...';
+        });
+    }
 });
 </script>
 @endsection
